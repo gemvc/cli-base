@@ -154,7 +154,7 @@ Scannable index: **`Class::method(args): return`** — short description. Visibi
 | `createModel` | `prot createModel(): void` | Template `model` if `flags['model']` |
 | `createTable` | `prot createTable(): bool` | Template `table` if `flags['table']`; returns whether table branch ran |
 
-### `Gemvc\CLI\InstallationTest` *(final)*
+### `Gemvc\CLI\InstallControl` *(final)*
 
 | Member | Signature | Notes |
 |--------|-------------|--------|
@@ -173,7 +173,7 @@ Scannable index: **`Class::method(args): return`** — short description. Visibi
 | **`Gemvc\CLI\Commands\CliBoxShow`** | Framed terminal “box” output for help or status text. |
 | **`Gemvc\CLI\Commands\AbstractBaseGenerator`** | Base for **code generators**: project root detection, template loading, variable substitution, directory/file helpers. |
 | **`Gemvc\CLI\Commands\AbstractBaseCrudGenerator`** | Extends the generator base with **CRUD/service scaffolding** conventions (flags like `-cmt`, required `app/` directories by generator short name). |
-| **`Gemvc\CLI\InstallationTest`** | Lightweight **smoke check** that autoload and expected methods/classes exist (not a substitute for full framework tests). |
+| **`Gemvc\CLI\InstallControl`** | Lightweight **smoke check** that autoload and expected methods/classes exist (not a substitute for full framework tests). |
 
 **Namespaces** intentionally stay under **`Gemvc\CLI\`** and **`Gemvc\CLI\Commands\`** so **`gemvc/library`** can depend on this package **without renaming** every consumer class: concrete commands in the main library **extend** these bases the same way they did when the code lived only inside `gemvc/library`.
 
@@ -202,7 +202,7 @@ Instead:
 
 ### 3. Smaller, testable unit
 
-Unit tests for **`Command`**, **`FileSystemManager`**, **`CliBoxShow`**, **`AbstractBaseCrudGenerator`** (with fixtures), and **`InstallationTest`** live **in this package** (see `tests/`). Framework-specific CLI tests (e.g. **`AbstractInit`**, Swoole init) stay in **`gemvc/library`**.
+Unit tests for **`Command`**, **`FileSystemManager`**, **`CliBoxShow`**, **`AbstractBaseCrudGenerator`** (with fixtures), and **`InstallControl`** live **in this package** (see `tests/`). Framework-specific CLI tests (e.g. **`AbstractInit`**, Swoole init) stay in **`gemvc/library`**.
 
 ### 4. Distribution hygiene
 
@@ -260,9 +260,9 @@ If none match, **`getTemplate()`** throws **`RuntimeException`**.
 - Call **`parseFlags()`** (or equivalent) so **`$this->flags`** reflects **`-cmt`**-style combined flags.
 - **`getRequiredDirectories()`** uses the **short class name** of the concrete command (e.g. **`CreateService`** → ensures **`app/api`** exists among others). Your concrete generator class name should match the **GEMVC generator naming** you intend to mirror (`CreateController`, `CreateCrud`, etc.).
 
-### `InstallationTest::verify()`
+### `InstallControl::verify()`
 
-Call **`Gemvc\CLI\InstallationTest::verify()`** from bootstrap or a health command if you need a **quick sanity check** that **`gemvc/cli-base`** is on the autoloader and core APIs are present. It does **not** validate database, HTTP stack, or init layouts.
+Call **`Gemvc\CLI\InstallControl::verify()`** from bootstrap or a health command if you need a **quick sanity check** that **`gemvc/cli-base`** is on the autoloader and core APIs are present. It does **not** validate database, HTTP stack, or init layouts.
 
 ---
 
@@ -300,7 +300,7 @@ The root **`gemvc/library`** `composer.json` may map **`Gemvc\CliBase\Tests\`** 
 | `src/Commands/CliBoxShow.php` | Box drawing |
 | `src/Commands/AbstractBaseGenerator.php` | Generator + templates |
 | `src/Commands/AbstractBaseCrudGenerator.php` | CRUD/service generator behavior |
-| `src/InstallationTest.php` | Smoke verification |
+| `src/InstallControl.php` | Smoke verification |
 | `tests/` | PHPUnit tests (excluded from dist via `archive` + `.gitattributes`) |
 | `composer.json` | `archive.exclude` for archives; `autoload-dev` for tests |
 

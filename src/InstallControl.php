@@ -12,7 +12,7 @@ use Gemvc\CLI\Commands\CliBoxShow;
  * Verify gemvc/cli-base is wired correctly (autoload + core classes).
  * Framework-level checks (AbstractInit, init commands, startup paths) belong in gemvc/library tests.
  */
-final class InstallationTest
+final class InstallControl
 {
     /**
      * @throws \RuntimeException
