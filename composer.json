@@ -1,0 +1,40 @@
+{
+    "name": "gemvc/cli-base",
+    "description": "Internal GEMVC CLI foundation: terminal I/O, filesystem helpers, and codegen abstract base classes. For GEMVC ecosystem only.",
+    "type": "library",
+    "license": "MIT",
+    "version": "1.0.0",
+    "archive": {
+        "exclude": [
+            "/tests",
+            "/phpunit.xml",
+            "/.phpunit.cache",
+            "/.gitignore"
+        ]
+    },
+    "require": {
+        "php": "^8.2",
+        "composer-runtime-api": "^2.2",
+        "ext-mbstring": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "Gemvc\\CLI\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Gemvc\\CliBase\\Tests\\": "tests/"
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "require-dev": {
+        "phpunit/phpunit": "^10.1",
+        "phpstan/phpstan": "^2.1"
+    },
+    "scripts": {
+        "test": "phpunit",
+        "phpstan": "phpstan analyse src --level=9"
+    }
+}
