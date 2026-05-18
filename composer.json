@@ -3,13 +3,17 @@
     "description": "Internal GEMVC CLI foundation: terminal I/O, filesystem helpers, and codegen abstract base classes. For GEMVC ecosystem only.",
     "type": "library",
     "license": "MIT",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "archive": {
         "exclude": [
             "/tests",
             "/phpunit.xml",
+            "/phpstan.neon",
             "/.phpunit.cache",
-            "/.gitignore"
+            "/.github",
+            "/.gitignore",
+            "/.gitattributes",
+            "/RELEASE_NOTES.md"
         ]
     },
     "require": {

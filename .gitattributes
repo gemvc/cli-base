@@ -1,0 +1,8 @@
+# Exclude from Composer/Packagist dist (git archive)
+/tests export-ignore
+/phpunit.xml export-ignore
+/phpstan.neon export-ignore
+/.phpunit.cache export-ignore
+/.github export-ignore
+/.gitignore export-ignore
+/RELEASE_NOTES.md export-ignore
