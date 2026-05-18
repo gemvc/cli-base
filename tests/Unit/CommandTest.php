@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gemvc\CliBase\Tests\Unit;
 
+use Gemvc\CLI\CliColor;
 use Gemvc\CLI\Command;
 use Gemvc\CliBase\Tests\Stubs\InspectableCommand;
 use PHPUnit\Framework\TestCase;
@@ -31,7 +32,7 @@ final class CommandTest extends TestCase
     {
         $cmd = new InspectableCommand();
         ob_start();
-        $cmd->callWrite('msg', 'green');
+        $cmd->callWrite('msg', CliColor::Green);
         $cmd->callInfo('info');
         $cmd->callWarning('warn');
         $cmd->callSuccess('ok');

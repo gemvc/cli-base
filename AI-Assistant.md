@@ -35,7 +35,7 @@ HTTP request → ApiService (app/api/) → Controller (app/controller/)
 | Application code | `app/api`, `app/controller`, `app/model`, `app/table` | Your microservice domain. |
 | Project-only CLI | `app/CLI/commands/` | Classes under **`App\CLI\Commands\`**; must be autoloaded from **`composer.json`**. |
 | Framework + default CLI | `vendor/gemvc/library/` | **`bin/gemvc`**, HTTP core, **`src/CLI/commands/`** → **`Gemvc\CLI\Commands\`**. |
-| CLI shared bases | `vendor/gemvc/cli-base/` | This package: **`Gemvc\CLI\Command`**, **`FileSystemManager`**, generator abstracts, **`CliBoxShow`**. |
+| CLI shared bases | `vendor/gemvc/cli-base/` | This package: **`CliColor`**, **`CliLine`**, **`Command`**, **`FileSystemManager`**, generator abstracts, **`CliBoxShow`**, **`InstallControl`**. |
 
 In the **GEMVC monorepo**, `gemvc/library` and `cli-base/` may exist side by side with a Composer **path** repository; published installs use Packagist versions under `vendor/`.
 
@@ -67,11 +67,50 @@ It does **not** automatically scan arbitrary third-party vendor namespaces. To e
 
 **Composer direction:** **`gemvc/cli-base`** must **not** require **`gemvc/library`** (avoid circular dependencies). New packages should **`require gemvc/cli-base`** for bases and optionally **`require gemvc/library`** only if they truly need the full framework—not the other way around for bases.
 
+### Terminal output stack (this package)
+
+Layered responsibilities—use the right layer; do not duplicate ANSI codes in consumers:
+
+```
+CliColor   → typed palette; ansi() + reset()
+CliLine    → box borders / horizontal rules (returns strings)
+Command    → plain messages (write, info, warning, error, success)
+CliBoxShow → composes CliLine into full boxes, then echoes
+```
+
+- **`Command::write()`** and box APIs take **`CliColor`**, not string color names.
+- **`CliLine`** does not call **`echo`**; **`CliBoxShow`** and commands do.
+- **`error()`** / **`success(true)`** call **`exit()`**—avoid in unit tests unless you accept separate-process runs.
+
+**Rename note:** **`Gemvc\CLI\InstallationTest`** was renamed to **`InstallControl`** (class `InstallationTest` looked like a PHPUnit test). Update any **`gemvc/library`** call sites from **`InstallationTest::verify()`** to **`InstallControl::verify()`**.
+
 ---
 
 ## Quick API reference (signatures + returns)
 
 Scannable index: **`Class::method(args): return`** — short description. Visibility: `pub` = public, `prot` = protected. **`[noreturn]`** = always terminates process (`exit`).
+
+### `Gemvc\CLI\CliColor` *(enum)*
+
+| Member | Signature | Notes |
+|--------|-------------|--------|
+| *(cases)* | `White`, `Green`, `Red`, `Yellow`, `Blue`, `Cyan`, `BrightYellow` | Typed CLI colors (no magic strings) |
+| `ansi` | `pub ansi(): string` | ANSI escape sequence for this color |
+| `reset` | `pub static reset(): string` | Resets terminal styling (`\033[0m`) |
+
+### `Gemvc\CLI\CliLine` *(final)*
+
+| Member | Signature | Notes |
+|--------|-------------|--------|
+| `stripAnsi` | `pub static stripAnsi(string $text): string` | Removes ANSI codes for measurement |
+| `displayWidth` | `pub static displayWidth(string $text): int` | UTF-8 display width via `mb_strwidth` |
+| `computeBoxWidth` | `pub static computeBoxWidth(string $title, array $lines, int $minWidth = 50): int` | Box inner width from title + lines |
+| `horizontal` | `pub static horizontal(int $length, CliColor $color): string` | Colored horizontal rule (`─`) |
+| `boxTop` | `pub static boxTop(string $title, int $boxWidth, CliColor $color): string` | Top border + title |
+| `boxRow` | `pub static boxRow(string $content, int $boxWidth, CliColor $color): string` | Padded content row |
+| `boxBottom` | `pub static boxBottom(int $boxWidth, CliColor $color): string` | Bottom border |
+
+Returns **strings only** (no `echo`). Uses **`CliColor`** for borders.
 
 ### `Gemvc\CLI\Command` *(abstract)*
 
@@ -82,7 +121,7 @@ Scannable index: **`Class::method(args): return`** — short description. Visibi
 | `__construct` | `pub __construct(array $args = [], array $options = []): void` | Stores args/options |
 | `execute` | `pub abstract execute(): bool` | Subclass entrypoint; return convention is caller-defined |
 | `supportsAnsiColors` | `prot supportsAnsiColors(): bool` | Windows vs POSIX ANSI detection |
-| `write` | `prot write(string $message, string $color = 'white'): void` | Colored stdout; colors: white, green, red, yellow, blue, cyan (cyan maps to blue ANSI) |
+| `write` | `prot write(string $message, CliColor $color = CliColor::White): void` | Colored stdout via **`CliColor`** |
 | `error` | `prot error(string $message): void` **`[noreturn]`** | Red message + **`exit(1)`** |
 | `success` | `prot success(string $message, bool $shouldExit = true): void` | Green checkmark; **`exit(0)`** if `$shouldExit` |
 | `info` | `prot info(string $message): void` | Blue “Info:” line |
@@ -113,12 +152,12 @@ Scannable index: **`Class::method(args): return`** — short description. Visibi
 
 | Member | Signature | Notes |
 |--------|-------------|--------|
-| `displayBox` | `pub displayBox(string $title, array $lines, string $color = 'yellow'): void` | `array<string>`; UTF-8 width via `mb_strwidth`; prints Unicode box |
+| `displayBox` | `pub displayBox(string $title, array $lines, CliColor $color = CliColor::BrightYellow): void` | Composes **`CliLine`** box primitives then echoes |
 | `displaySuccessBox` | `pub displaySuccessBox(string $title, array $lines): void` | Delegates to `displayBox` (semantic alias) |
 | `displayInfoBox` | `pub displayInfoBox(string $title, array $lines): void` | Delegates to `displayBox` |
 | `displayWarningBox` | `pub displayWarningBox(string $title, array $lines): void` | Delegates to `displayBox` |
 | `displayErrorBox` | `pub displayErrorBox(string $title, array $lines): void` | Delegates to `displayBox` |
-| `displayMessageBox` | `pub displayMessageBox(array $lines, string $color = 'yellow'): void` | Empty title box |
+| `displayMessageBox` | `pub displayMessageBox(array $lines, CliColor $color = CliColor::BrightYellow): void` | Empty title box |
 | `displayToolInstallationPrompt` | `pub displayToolInstallationPrompt(string $title, string $question, string $description, string $additionalInfo = ''): void` | Builds `$lines` then `displayBox` |
 | `execute` | `pub execute(): bool` | Calls **`error()`** **`[noreturn]`** — utility only |
 
@@ -168,9 +207,11 @@ Scannable index: **`Class::method(args): return`** — short description. Visibi
 
 | Area | Role |
 |------|------|
+| **`Gemvc\CLI\CliColor`** | Typed ANSI colors (enum); use instead of `'green'` / `'red'` strings. |
+| **`Gemvc\CLI\CliLine`** | Build colored box lines and rules as **strings** (uses **`CliColor`**). |
 | **`Gemvc\CLI\Command`** | Abstract base for CLI commands: colored output, errors, ANSI detection, `execute()` contract. |
 | **`Gemvc\CLI\FileSystemManager`** | Create directories, copy/write files, interactive overwrite confirmation. |
-| **`Gemvc\CLI\Commands\CliBoxShow`** | Framed terminal “box” output for help or status text. |
+| **`Gemvc\CLI\Commands\CliBoxShow`** | Framed terminal boxes via **`CliLine`**; semantic aliases (`displaySuccessBox`, etc.). |
 | **`Gemvc\CLI\Commands\AbstractBaseGenerator`** | Base for **code generators**: project root detection, template loading, variable substitution, directory/file helpers. |
 | **`Gemvc\CLI\Commands\AbstractBaseCrudGenerator`** | Extends the generator base with **CRUD/service scaffolding** conventions (flags like `-cmt`, required `app/` directories by generator short name). |
 | **`Gemvc\CLI\InstallControl`** | Lightweight **smoke check** that autoload and expected methods/classes exist (not a substitute for full framework tests). |
@@ -202,7 +243,7 @@ Instead:
 
 ### 3. Smaller, testable unit
 
-Unit tests for **`Command`**, **`FileSystemManager`**, **`CliBoxShow`**, **`AbstractBaseCrudGenerator`** (with fixtures), and **`InstallControl`** live **in this package** (see `tests/`). Framework-specific CLI tests (e.g. **`AbstractInit`**, Swoole init) stay in **`gemvc/library`**.
+Unit tests for **`Command`**, **`CliColor`**, **`CliLine`**, **`FileSystemManager`**, **`CliBoxShow`**, **`AbstractBaseGenerator`**, **`AbstractBaseCrudGenerator`** (with fixtures under **`tests/Fixtures/`**), and **`InstallControl`** live **in this package** (see **`tests/Unit/`**). Framework-specific CLI tests (e.g. **`AbstractInit`**, Swoole init) stay in **`gemvc/library`**.
 
 ### 4. Distribution hygiene
 
@@ -236,9 +277,15 @@ Then implement commands by extending **`Gemvc\CLI\Command`**, or generators by e
 
 1. Subclass **`Gemvc\CLI\Command`**.
 2. Implement **`execute(): bool`** (return success/failure as your dispatcher expects).
-3. Use **`write()`**, **`error()`**, **`warning()`**, **`success()`** for terminal output (ANSI where supported).
+3. Use **`write()`**, **`error()`**, **`warning()`**, **`success()`** for terminal output. Pass **`CliColor`** to **`write()`** (e.g. **`CliColor::Green`**), not string color names.
 
 **Note:** **`error()`** always calls **`exit(1)`** after printing. **`success()`** may call **`exit(0)`** when its second argument is left at default **`true`**. Prefer **`warning()`** / **`write()`** in code paths that must remain testable without process termination.
+
+### Using `CliLine` and `CliBoxShow`
+
+- Prefer **`CliBoxShow`** for standard success/info/warning/error boxes.
+- Use **`CliLine::boxTop` / `boxRow` / `boxBottom`** directly when you need custom layout but the same border style.
+- Use **`CliLine::horizontal($length, CliColor::…)`** for separators outside boxes.
 
 ### Extending `AbstractBaseGenerator`
 
@@ -273,11 +320,12 @@ Call **`Gemvc\CLI\InstallControl::verify()`** from bootstrap or a health command
 ```bash
 cd cli-base
 composer install
-composer test
-# or: vendor/bin/phpunit
+composer test              # PHPUnit, tests/Unit
+composer test:coverage     # text coverage for src/ (needs PCOV or Xdebug)
+composer phpstan           # PHPStan level 9, phpstan.neon → src/
 ```
 
-`phpunit.xml` and **`tests/bootstrap.php`** load Composer’s autoloader.
+`phpunit.xml` scopes coverage to **`src/`** via **`<source><include>`**. **`tests/bootstrap.php`** loads Composer’s autoloader. Dev caches (**`.phpunit.cache`**, **`.phpstan-cache`**) and **`vendor/`** are gitignored.
 
 ### Inside the GEMVC monorepo (`gemvc/library` + `cli-base/` path repo)
 
@@ -295,14 +343,18 @@ The root **`gemvc/library`** `composer.json` may map **`Gemvc\CliBase\Tests\`** 
 
 | Path | Purpose |
 |------|---------|
+| `src/CliColor.php` | Typed ANSI color enum |
+| `src/CliLine.php` | Colored line/border builders (strings) |
 | `src/Command.php` | CLI command abstract base |
 | `src/FileSystemManager.php` | FS + interactive prompts |
 | `src/Commands/CliBoxShow.php` | Box drawing |
 | `src/Commands/AbstractBaseGenerator.php` | Generator + templates |
 | `src/Commands/AbstractBaseCrudGenerator.php` | CRUD/service generator behavior |
 | `src/InstallControl.php` | Smoke verification |
-| `tests/` | PHPUnit tests (excluded from dist via `archive` + `.gitattributes`) |
-| `composer.json` | `archive.exclude` for archives; `autoload-dev` for tests |
+| `tests/` | PHPUnit tests + `Fixtures/` (excluded from dist via `archive` + `.gitattributes`) |
+| `phpunit.xml` | PHPUnit config; coverage source = `src/` |
+| `phpstan.neon` | PHPStan level 9, `tmpDir: .phpstan-cache` |
+| `composer.json` | Scripts: `test`, `test:coverage`, `phpstan`; `archive.exclude` for archives |
 
 ---
 
@@ -310,11 +362,12 @@ The root **`gemvc/library`** `composer.json` may map **`Gemvc\CliBase\Tests\`** 
 
 - **Preserve** the **no dependency on `gemvc/library`** rule; use **`InstalledVersions`** or documented fallbacks for templates.
 - **Do not** move **`AbstractInit`**, **`bin/gemvc`**, or concrete **`Create*`** / **`Db*`** / **`Init*`** commands into this package without an explicit architectural decision — they belong to **`gemvc/library`**.
-- **Match** existing naming, strict types, and PHPStan-friendly signatures in surrounding code.
+- **Match** existing naming, **`declare(strict_types=1)`** on new/changed PHP files, and PHPStan-friendly signatures.
+- Use **`CliColor`** for all new colored output; put drawable line/border logic in **`CliLine`**, not duplicated in commands.
 - **Add or update tests** in **`cli-base/tests`** when changing behavior here; keep **`gemvc/library`** tests for framework-only flows.
 
 ---
 
 ## Summary
 
-**`gemvc/cli-base`** is the **GEMVC CLI foundation package**: terminal command base, filesystem helpers, boxed output, and abstract codegen bases, with **template resolution** that can reach **`gemvc/library`** when both are installed. It exists to **modularize** the framework, **avoid circular Composer dependencies**, and host **focused tests**. Most users get it **transitively** via **`gemvc/library`**; extend its classes when building **new** internal CLI or generator tooling aligned with GEMVC conventions.
+**`gemvc/cli-base`** is the **GEMVC CLI foundation package**: **`CliColor`** / **`CliLine`**, terminal command base, filesystem helpers, boxed output, abstract codegen bases, and **`InstallControl`**, with **template resolution** that can reach **`gemvc/library`** when both are installed. It exists to **modularize** the framework, **avoid circular Composer dependencies**, and host **focused tests**. Most users get it **transitively** via **`gemvc/library`**; extend its classes when building **new** internal CLI or generator tooling aligned with GEMVC conventions.

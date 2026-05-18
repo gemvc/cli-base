@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Gemvc\CLI;
 
 abstract class Command
@@ -20,10 +22,10 @@ abstract class Command
     }
 
     abstract public function execute(): bool;
+
     protected function supportsAnsiColors(): bool
     {
         if (DIRECTORY_SEPARATOR === '\\') {
-            // On Windows, check if running in a terminal that supports ANSI
             return (
                 false !== getenv('ANSICON') ||
                 'ON' === getenv(name: 'ConEmuANSI') ||
@@ -31,22 +33,14 @@ abstract class Command
                 'Hyper' === getenv('TERM_PROGRAM')
             );
         }
+
         return true;
     }
 
-    protected function write(string $message, string $color = 'white'): void
+    protected function write(string $message, CliColor $color = CliColor::White): void
     {
-        $colors = [
-            'white' => "\033[37m",
-            'green' => "\033[32m",
-            'red' => "\033[31m",
-            'yellow' => "\033[33m",
-            'blue' => "\033[34m",
-            'cyan' => "\033[34m", // alias: macOS Terminal does not render cyan reliably
-        ];
-
         if ($this->supportsAnsiColors()) {
-            echo $colors[$color] . $message . "\033[0m";
+            echo $color->ansi() . $message . CliColor::reset();
         } else {
             echo $message;
         }
@@ -55,7 +49,7 @@ abstract class Command
     protected function error(string $message): void
     {
         if ($this->supportsAnsiColors()) {
-            echo "\033[31m{$message}\033[0m\n";
+            echo CliColor::Red->ansi() . $message . CliColor::reset() . "\n";
         } else {
             echo "Error: {$message}\n";
         }
@@ -65,7 +59,7 @@ abstract class Command
     protected function success(string $message, bool $shouldExit = true): void
     {
         if ($this->supportsAnsiColors()) {
-            echo "\033[32m✓ {$message}\033[0m\n";
+            echo CliColor::Green->ansi() . "✓ {$message}" . CliColor::reset() . "\n";
         } else {
             echo "Success: {$message}\n";
         }
@@ -77,7 +71,7 @@ abstract class Command
     protected function info(string $message): void
     {
         if ($this->supportsAnsiColors()) {
-            echo "\033[34m{$message}\033[0m\n";
+            echo CliColor::Blue->ansi() . $message . CliColor::reset() . "\n";
         } else {
             echo "Info: {$message}\n";
         }
@@ -86,7 +80,7 @@ abstract class Command
     protected function warning(string $message): void
     {
         if ($this->supportsAnsiColors()) {
-            echo "\033[33m{$message}\033[0m\n";
+            echo CliColor::Yellow->ansi() . $message . CliColor::reset() . "\n";
         } else {
             echo "Warning: {$message}\n";
         }

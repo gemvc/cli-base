@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gemvc\CliBase\Tests\Stubs;
 
+use Gemvc\CLI\CliColor;
 use Gemvc\CLI\Command;
 
 /**
@@ -18,7 +19,7 @@ final class InspectableCommand extends Command
         return true;
     }
 
-    public function callWrite(string $message, string $color = 'white'): void
+    public function callWrite(string $message, CliColor $color = CliColor::White): void
     {
         $this->write($message, $color);
     }

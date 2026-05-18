@@ -1,6 +1,6 @@
 # gemvc/cli-base
 
-Internal package for the **GEMVC** framework. It provides shared CLI primitives (`Command`, terminal helpers, filesystem utilities, and abstract codegen bases).
+Internal package for the **GEMVC** framework. It provides shared CLI primitives: typed terminal colors (`CliColor`), line/box drawing (`CliLine`), command base (`Command`), filesystem helpers (`FileSystemManager`), boxed output (`CliBoxShow`), codegen abstracts, and install smoke check (`InstallControl`).
 
 ---
 
@@ -41,7 +41,7 @@ The **`gemvc`** executable ships with **`gemvc/library`** (e.g. `vendor/bin/gemv
 1. **Framework commands** — namespace **`Gemvc\CLI\Commands\`**, PHP files under **`vendor/gemvc/library/src/CLI/commands/`** (or the monorepo `src/CLI/commands/` when developing the framework).
 2. **Project commands** — namespace **`App\CLI\Commands\`**, files under **`app/CLI/commands/`** in the **application** repo (your `composer.json` must autoload that namespace).
 
-The dispatcher does **`new $commandClass($remainingArgv)`** then **`execute()`**. Commands are plain PHP classes; **`gemvc/cli-base`** supplies shared bases (**`Command`**, **`FileSystemManager`**, generator abstracts) so framework and custom commands share the same terminal and filesystem behavior.
+The dispatcher does **`new $commandClass($remainingArgv)`** then **`execute()`**. Commands are plain PHP classes; **`gemvc/cli-base`** supplies shared bases (**`Command`**, **`FileSystemManager`**, **`CliBoxShow`**, generator abstracts) so framework and custom commands share the same terminal and filesystem behavior. Colors use the **`CliColor`** enum (not string color names).
 
 **Where this package fits:** **`gemvc/cli-base`** is the **small dependency** with those bases; **`gemvc/library`** holds **`bin/gemvc`**, concrete **`Gemvc\CLI\Commands\*`** implementations, init flows, and HTTP/runtime code.
 
@@ -71,3 +71,16 @@ composer require gemvc/library
 ```
 
 (`gemvc/library` 5.7+ declares a dependency on `gemvc/cli-base`.)
+
+---
+
+## Development (this repo)
+
+```bash
+composer install
+composer test              # PHPUnit (tests/Unit)
+composer test:coverage     # coverage report for src/ (requires PCOV or Xdebug)
+composer phpstan           # PHPStan level 9 on src/
+```
+
+Coverage is configured in **`phpunit.xml`** (`<source>` → `src/`). See **`AI-Assistant.md`** for the full API, template rules, and architecture boundaries.
