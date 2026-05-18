@@ -1,0 +1,7 @@
+/vendor/
+
+# PHPUnit
+/.phpunit.cache/
+
+# PHPStan
+/.phpstan-cache/
