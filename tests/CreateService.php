@@ -19,9 +19,9 @@ final class CreateService extends AbstractBaseCrudGenerator
     }
 
     /** @return array<string> */
-    public function exposedDirectories(): array
+    public function requiredDirectories(string $basePath): array
     {
-        $this->basePath = '/tmp/gemvc-cli-base-crud-test';
+        $this->basePath = $basePath;
         return $this->getRequiredDirectories();
     }
 }
