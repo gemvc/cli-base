@@ -21,7 +21,7 @@ HTTP request → ApiService (app/api/) → Controller (app/controller/)
             → Model (app/model/) → Table (app/table/) → database
 ```
 
-- **API (`app/api/`):** Validates input with schemas (`definePostSchema`, etc.), auth (`auth()`), then delegates to a controller (often via `callController()` for tracing).
+- **API (`app/api/`):** Validates input with schemas (`definePostSchema`, etc.), authenticates with `ProtectedApiService` / `requireAuth()`, then delegates with `callController()`.
 - **Controller:** No direct SQL; coordinates models and responses.
 - **Model:** Business validation and transformations; may call table layer.
 - **Table:** Typed properties aligned with DB columns; fluent `select()` / `where()` / `run()` style operations.
